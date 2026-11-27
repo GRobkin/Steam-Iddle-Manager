@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{7EB0F1CE-3F52-469C-8123-731D6113B7B9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamIdle.Core", "src\SteamIdle.Core\SteamIdle.Core.csproj", "{C8D1A7BF-9145-496D-B70D-6FAA9071FC34}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SteamIdle.App", "src\SteamIdle.App\SteamIdle.App.csproj", "{792B6A88-F455-47AD-85A0-F2CFAA74820D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C8D1A7BF-9145-496D-B70D-6FAA9071FC34}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C8D1A7BF-9145-496D-B70D-6FAA9071FC34}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C8D1A7BF-9145-496D-B70D-6FAA9071FC34}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C8D1A7BF-9145-496D-B70D-6FAA9071FC34}.Release|Any CPU.Build.0 = Release|Any CPU
+		{792B6A88-F455-47AD-85A0-F2CFAA74820D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{792B6A88-F455-47AD-85A0-F2CFAA74820D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{792B6A88-F455-47AD-85A0-F2CFAA74820D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{792B6A88-F455-47AD-85A0-F2CFAA74820D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C8D1A7BF-9145-496D-B70D-6FAA9071FC34} = {7EB0F1CE-3F52-469C-8123-731D6113B7B9}
+		{792B6A88-F455-47AD-85A0-F2CFAA74820D} = {7EB0F1CE-3F52-469C-8123-731D6113B7B9}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,13 @@
+# Datos de sesion: dan acceso a la cuenta de Steam. NUNCA subirlos.
+cookie.dat
+sesion.dat
+sesion.dat.tmp
+estado.txt
+CLAUDE.md
+
+# Compilacion
+bin/
+obj/
+dist/
+.vs/
+*.user
