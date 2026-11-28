@@ -1,0 +1,135 @@
+# Steam Idle Manager
+
+[Español](README.md) · [English](README.en.md) · **Português**
+
+[![Versão](https://img.shields.io/github/v/release/GRobkin/Steam-Iddle-Manager?label=vers%C3%A3o)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
+[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
+[![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
+[![Estado](https://img.shields.io/badge/estado-vers%C3%A3o%20inicial-orange)](#aviso-de-versão-inicial)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+
+Programa para Windows que joga seus jogos da Steam sem abri-los (idle), para somar horas e ganhar cartas colecionáveis. Também oculta ou mostra o que você está jogando no seu perfil.
+
+<!-- captura de tela -->
+
+## O que faz
+
+- Soma horas nos jogos que você escolher, sem instalar nem abrir os jogos.
+- Pega as cartas que ainda faltam cair, um jogo por vez, que é como a Steam as entrega.
+- Em espanhol, inglês e português.
+- Oculta ou mostra "Detalhes de jogos" e "Tempo de jogo" do seu perfil, sem mexer no resto da privacidade.
+- Conecta direto à Steam como mais um cliente. Não usa `steam_api.dll` nem precisa do jogo instalado.
+
+## Download
+
+1. Entre em [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest) e baixe `SteamIdleManager.exe`.
+2. Salve em uma pasta onde você tenha permissão de escrita (o programa salva a sessão ali, se você escolher lembrá-la).
+3. Abra. Não precisa instalar nada.
+
+Requisitos: Windows 10 ou 11 de 64 bits. O `.exe` tem uns 71 MB e já traz tudo o que precisa: não é necessário ter .NET, a Steam aberta nem os jogos instalados.
+
+## Uso
+
+### Entrar
+
+Há duas formas:
+
+- **Usuário, senha e Steam Guard.** Depois da senha, digite o código que aparece no app da Steam no celular ou o que chega no seu e-mail. Se estiver errado, o programa avisa e pede outro.
+- **Código QR.** Escaneie o QR com o app da Steam no celular. Não precisa digitar a senha. Se o código expirar, outro é gerado sozinho.
+
+A caixa **Lembrar sessão** vem marcada por padrão. Com ela ativada, o login não é pedido toda vez que você abre o programa.
+
+### Privacidade
+
+Com **Ocultar meu jogo**, os outros veem você Online, mas não o que está jogando nem suas horas. **Mostrar (público)** deixa tudo visível de novo. O programa só muda "Detalhes de jogos" e "Tempo de jogo".
+
+### Emular jogos (idle)
+
+A tabela mostra sua biblioteca com estas colunas:
+
+| Coluna | O que mostra | Como ordenar |
+|---|---|---|
+| (caixa) | Marca o jogo para o idle. Clicar em qualquer parte da linha também marca. | |
+| Ícone | Ícone do jogo | |
+| JOGO | Nome | A-Z no primeiro clique |
+| APPID | Número do app na Steam | |
+| HORAS | Horas totais jogadas | Do maior para o menor no primeiro clique |
+| CARTAS | Cartas que ainda podem cair | Do maior para o menor no primeiro clique |
+| ESTADO | Rodando ou Parado | |
+
+Clique no cabeçalho de uma coluna para ordenar. Outro clique inverte a ordem.
+
+Botões principais:
+
+- **Marcar todos** e **Desmarcar todos**.
+- **Iniciar**: inicia os jogos marcados.
+- **Parar**: para o idle.
+- **Iniciar só com cartas**: cuida só dos jogos com cartas para cair, em duas etapas:
+  1. Os jogos com menos de 3 horas rodam juntos (até 32) para somar horas, porque muitas contas não recebem cartas de um jogo antes disso.
+  2. Os que já têm 3 horas ou mais rodam um por vez, porque com vários jogos ao mesmo tempo a Steam quase não solta cartas.
+
+  Quando um jogo termina suas cartas, passa para o próximo. Quando não sobra nenhum, para sozinho.
+- **Atualizar**: lê de novo jogos, horas e cartas.
+
+As cartas se atualizam sozinhas a cada 10 minutos e também quando a Steam avisa que chegou algo novo no inventário, então uma carta que cai aparece descontada em poucos segundos.
+
+A busca filtra por nome ou por AppID.
+
+A barra de status mostra a conexão com a Steam, o que o idle está fazendo e quantas cartas faltam cair.
+
+### Idioma
+
+O botão com o globo, no canto superior direito, troca entre espanhol, inglês e português na hora. Na primeira vez, usa o idioma do Windows. A escolha fica salva em `settings.json`, ao lado do `.exe`.
+
+## Limites e avisos
+
+- A Steam aceita **até 32 jogos ao mesmo tempo**. Se você marcar mais, os 32 primeiros são iniciados.
+- Só dá para "jogar" de um lugar por vez. Se você abrir um jogo em outro PC, o idle pausa sozinho e volta quando você fechar esse jogo.
+- O botão **–** manda o programa para a bandeja, ao lado do relógio, e o idle continua. Para abrir de novo, clique no ícone. O **✕** fecha o programa de vez (antes pede confirmação) e para o idle.
+- As cartas são lidas da página de insígnias da Steam, porque não há uma API para isso. Se a Steam mudar essa página, essa parte pode parar de funcionar.
+
+## Segurança e dados
+
+- A senha é enviada só para os servidores da Steam. O programa não a guarda.
+- Com **Lembrar sessão** ativada, um token é salvo em `sesion.dat`, ao lado do `.exe`. O arquivo é criptografado com o DPAPI do Windows: só o seu usuário do Windows, naquele PC, consegue lê-lo.
+- **Sair** apaga esse arquivo.
+- Não compartilhe o `sesion.dat`: ele dá acesso à sua conta. Não envie para lugar nenhum.
+- O código é aberto para que qualquer pessoa possa revisá-lo.
+
+## Aviso de versão inicial
+
+Esta é a versão 0.1.0, a primeira. Ainda não foi testada a fundo com contas reais, então pode ter erros. Se você testar e encontrar um problema, conte em [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
+
+## Aviso legal
+
+Projeto não oficial. Não tem relação com a Valve nem com a Steam. Use por sua conta e risco.
+
+## Compilar a partir do código
+
+Você precisa do [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Na raiz do repositório:
+
+```bat
+dotnet publish src\SteamIdle.App\SteamIdle.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist
+```
+
+O executável fica na pasta `dist`.
+
+## Estrutura do projeto
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/SteamIdle.Core` | Motor sem interface: conexão com a Steam, login, idle, cartas e privacidade. Pensado para rodar mais adiante sem janela, em um servidor. |
+| `src/SteamIdle.App` | Interface gráfica em WPF. Usa o motor de `SteamIdle.Core`. |
+
+Dependências principais: [SteamKit2](https://github.com/SteamRE/SteamKit) (conexão com a Steam) e [QRCoder](https://github.com/codebude/QRCoder) (geração do código QR).
+
+## Próximos passos
+
+- Modo console, para rodar sem janela em um servidor.
+- Opção para iniciar junto com o Windows.
+
+## Licença
+
+[MIT](LICENSE): você pode usar, copiar, modificar e compartilhar o código, inclusive em outros projetos, desde que mantenha o aviso de copyright e a licença.
+
+O `.exe` inclui bibliotecas de terceiros com suas próprias licenças, entre elas a SteamKit2 (LGPL-2.1). Os detalhes estão em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
