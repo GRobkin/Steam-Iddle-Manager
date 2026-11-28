@@ -2,12 +2,11 @@
 
 [Español](README.md) · **English** · [Português](README.pt-BR.md)
 
-[![Version](https://img.shields.io/github/v/release/GRobkin/Steam-Iddle-Manager?label=version)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.1.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Status](https://img.shields.io/badge/status-early%20version-orange)](#early-version-notice)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/GRobkin/Steam-Iddle-Manager/total?label=downloads)](https://github.com/GRobkin/Steam-Iddle-Manager/releases)
 
 A Windows program that plays your Steam games without opening them (idling), to add playtime and get trading card drops. It can also hide or show what you're playing on your profile.
 
