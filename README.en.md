@@ -5,7 +5,7 @@
 [![Version](https://img.shields.io/badge/version-0.1.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
-[![Status](https://img.shields.io/badge/status-early%20version-orange)](#early-version-notice)
+[![Status](https://img.shields.io/badge/status-beta-orange)](#beta-version)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A Windows program that plays your Steam games without opening them (idling), to add playtime and get trading card drops. It can also hide or show what you're playing on your profile.
@@ -106,7 +106,7 @@ The globe button at the top right switches between Spanish, English and Portugue
 - Don't share `sesion.dat`: it gives access to your account. Don't upload it anywhere.
 - The code is open so anyone can review it.
 
-## Early version notice
+## Beta version
 
 This is version 0.1.0, the first one. It hasn't been tested thoroughly with real accounts yet, so it may have bugs. If you try it and find a problem, report it in [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
 

@@ -5,7 +5,7 @@
 [![Versión](https://img.shields.io/badge/versi%C3%B3n-0.1.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
-[![Estado](https://img.shields.io/badge/estado-versi%C3%B3n%20temprana-orange)](#aviso-de-versión-temprana)
+[![Estado](https://img.shields.io/badge/estado-beta-orange)](#versión-beta)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
 Programa para Windows que juega tus juegos de Steam sin abrirlos (idle), para sumar horas y soltar cromos. También oculta o muestra a qué estás jugando en tu perfil.
@@ -106,7 +106,7 @@ El botón con el globo, arriba a la derecha, cambia entre español, inglés y po
 - No compartas `sesion.dat`: da acceso a tu cuenta. No lo subas a ningún lado.
 - El código es abierto para que cualquiera pueda revisarlo.
 
-## Aviso de versión temprana
+## Versión beta
 
 Esta es la versión 0.1.0, la primera. Todavía no se probó a fondo con cuentas reales, así que puede tener errores. Si lo probás y encontrás un problema, contalo en [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
 
