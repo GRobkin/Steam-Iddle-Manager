@@ -1,0 +1,22 @@
+<Window x:Class="SteamIdle.App.ConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SteamIdle.App"
+        Title="Steam Idle Manager" Width="400" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Background="{StaticResource PanelBrush}"
+        Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" UseLayoutRounding="True">
+    <Border BorderBrush="{StaticResource InputBorderBrush}" BorderThickness="1" Padding="22,20,22,18">
+        <StackPanel>
+            <TextBlock Text="{local:T Exit_Title}" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,10"/>
+            <TextBlock x:Name="BodyText" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <TextBlock Text="{local:T Exit_Hint}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                       TextWrapping="Wrap" Margin="0,0,0,18"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CancelButton" Content="{local:T Exit_Cancel}" Style="{StaticResource BtnOutline}"
+                        MinWidth="96" Margin="0,0,10,0" IsCancel="True" Click="OnCancel"/>
+                <Button Content="{local:T Exit_Confirm}" Style="{StaticResource BtnDanger}" MinWidth="96" Click="OnConfirm"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

@@ -143,7 +143,7 @@ internal sealed partial class SteamWebClient : IDisposable
         var html = await GetCommunityHtmlAsync($"{Community}/profiles/{steamId}/edit/settings?l=english", ct);
         var m = ProfileEditRx().Match(html);
         if (!m.Success)
-            throw new InvalidOperationException("No se pudo leer la configuración de privacidad de Steam.");
+            throw new SteamIdleException(SteamIdleError.PrivacyReadFailed);
 
         using var doc = JsonDocument.Parse(WebUtility.HtmlDecode(m.Groups[1].Value));
         var privacy = doc.RootElement.GetProperty("Privacy");
@@ -201,7 +201,7 @@ internal sealed partial class SteamWebClient : IDisposable
         if (success != 1)
         {
             sessionId = null; // por si el sessionid quedo viejo, el proximo intento pide otro
-            throw new InvalidOperationException($"Steam rechazó el cambio de privacidad (código {success}).");
+            throw new SteamIdleException(SteamIdleError.PrivacyChangeRejected, success.ToString());
         }
         return new PrivacyState(settings, current.CommentPermission);
     }

@@ -13,7 +13,14 @@ public sealed class SteamIdleEngine : IDisposable
     /// <summary>Steam acepta hasta 32 juegos "en marcha" a la vez.</summary>
     public const int MaxGames = 32;
 
+    /// <summary>
+    /// Horas minimas antes de que muchas cuentas empiecen a recibir cromos de un juego
+    /// (mismo valor por defecto que ArchiSteamFarm).
+    /// </summary>
+    public const int HoursUntilCardDrops = 3;
+
     static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(10);
+    static readonly TimeSpan ItemRefreshDelay = TimeSpan.FromSeconds(20);
 
     readonly SteamConnection conn = new();
     readonly SteamWebClient web = new();
@@ -22,18 +29,21 @@ public sealed class SteamIdleEngine : IDisposable
     readonly SemaphoreSlim refreshLock = new(1, 1);
     readonly object gate = new();
     readonly Timer refreshTimer;
+    readonly Timer itemTimer;
 
     string? refreshToken;
     string? accessToken;
     DateTimeOffset accessTokenExpires;
     bool rememberSession;
+    uint lastItemCount;
     List<GameInfo> games = [];
     uint[] running = [];
 
     public SteamIdleEngine(string dataDirectory)
     {
         store = new SessionStore(Path.Combine(dataDirectory, "sesion.dat"));
-        refreshTimer = new Timer(_ => _ = PeriodicRefreshAsync());
+        refreshTimer = new Timer(_ => _ = BackgroundRefreshAsync());
+        itemTimer = new Timer(_ => _ = BackgroundRefreshAsync());
 
         conn.StateChanged += s => StateChanged?.Invoke(s);
         conn.PlayingBlockedChanged += b => PlayingBlockedChanged?.Invoke(b);
@@ -42,12 +52,20 @@ public sealed class SteamIdleEngine : IDisposable
             PersonaName = name;
             AccountChanged?.Invoke();
         };
+        conn.AvatarChanged += url =>
+        {
+            if (AvatarUrl == url)
+                return;
+            AvatarUrl = url;
+            AccountChanged?.Invoke();
+        };
         conn.SessionLost += _ =>
         {
             store.Delete();
             ResetAccount();
             SessionExpired?.Invoke();
         };
+        conn.ItemsAnnounced += OnItemsAnnounced;
     }
 
     // ---------------------------------------------------------------- Estado
@@ -57,10 +75,16 @@ public sealed class SteamIdleEngine : IDisposable
     public bool IsLoggedIn => SteamId != 0;
     public string? AccountName { get; private set; }
     public string? PersonaName { get; private set; }
+
+    /// <summary>Foto de perfil de Steam (tamano mediano, 64x64). Null si no hay o todavia no llego.</summary>
+    public string? AvatarUrl { get; private set; }
+
     public ulong SteamId { get; private set; }
 
-    /// <summary>True si se inicio con "solo con cromos": el motor va rotando los juegos solo.</summary>
-    public bool CardsMode { get; private set; }
+    /// <summary>Si se inicio con "solo con cromos", en que fase esta.</summary>
+    public CardsPhase CardsPhase { get; private set; }
+
+    public bool CardsMode => CardsPhase != CardsPhase.None;
 
     public IReadOnlyList<GameInfo> Games
     {
@@ -79,8 +103,8 @@ public sealed class SteamIdleEngine : IDisposable
     public event Action<bool>? PlayingBlockedChanged;
     public event Action? SessionExpired;
 
-    /// <summary>Mensajes para mostrar al usuario (errores no fatales, avisos).</summary>
-    public event Action<string>? Notice;
+    /// <summary>Avisos para mostrar al usuario (errores no fatales, cromos que cayeron, etc.).</summary>
+    public event Action<EngineNotice>? Notice;
 
     /// <summary>Si es true, la sesion queda guardada en sesion.dat para no volver a loguearse.</summary>
     public bool RememberSession
@@ -159,10 +183,13 @@ public sealed class SteamIdleEngine : IDisposable
             games = [];
             running = [];
         }
-        CardsMode = false;
+        CardsPhase = CardsPhase.None;
         refreshTimer.Change(Timeout.Infinite, Timeout.Infinite);
+        itemTimer.Change(Timeout.Infinite, Timeout.Infinite);
+        lastItemCount = 0;
         AccountName = null;
         PersonaName = null;
+        AvatarUrl = null;
         SteamId = 0;
         refreshToken = null;
         accessToken = null;
@@ -195,22 +222,28 @@ public sealed class SteamIdleEngine : IDisposable
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Notice?.Invoke("No se pudieron leer los cromos: " + ex.Message);
+                Notice?.Invoke(new EngineNotice(EngineNoticeKind.CardsReadFailed, ex.Message));
             }
 
+            var dropped = 0;
             lock (gate)
             {
                 var previous = games.ToDictionary(g => g.AppId, g => g.CardsRemaining);
                 foreach (var g in owned)
-                    g.CardsRemaining = drops is not null
-                        ? drops.GetValueOrDefault(g.AppId)
-                        : previous.GetValueOrDefault(g.AppId);
+                {
+                    var had = previous.TryGetValue(g.AppId, out var p) ? p : (int?)null;
+                    g.CardsRemaining = drops is not null ? drops.GetValueOrDefault(g.AppId) : had ?? 0;
+                    if (had is { } before && g.CardsRemaining < before)
+                        dropped += before - g.CardsRemaining;
+                }
                 games = owned.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             }
             GamesChanged?.Invoke();
 
+            if (dropped > 0)
+                Notice?.Invoke(new EngineNotice(EngineNoticeKind.CardsDropped, Count: dropped));
             if (CardsMode && drops is not null)
-                RotateCardGames();
+                UpdateCardGames();
         }
         finally
         {
@@ -228,23 +261,54 @@ public sealed class SteamIdleEngine : IDisposable
                         .ToList();
     }
 
+    void OnItemsAnnounced(uint count)
+    {
+        // Llego algo nuevo al inventario (por ejemplo un cromo): se actualiza en unos segundos,
+        // asi si caen varios juntos se lee una sola vez.
+        if (count > lastItemCount && IsLoggedIn)
+            itemTimer.Change(ItemRefreshDelay, Timeout.InfiniteTimeSpan);
+        lastItemCount = count;
+    }
+
+    async Task BackgroundRefreshAsync()
+    {
+        if (!IsLoggedIn || conn.State != ConnectionState.Online)
+            return;
+        try
+        {
+            await RefreshLibraryAsync();
+        }
+        catch (Exception ex)
+        {
+            Notice?.Invoke(new EngineNotice(EngineNoticeKind.LibraryRefreshFailed, ex.Message));
+        }
+    }
+
     // ---------------------------------------------------------------- Idle
 
     /// <summary>
     /// Pone "en marcha" estos juegos (reemplaza los anteriores). Devuelve cuantos arrancaron:
     /// si se pasan mas de <see cref="MaxGames"/>, se usan los primeros.
+    /// Sirve para sumar horas: con varios juegos a la vez Steam casi no suelta cromos.
     /// </summary>
-    public int StartIdle(IEnumerable<uint> appIds) => StartIdleCore(appIds, cardsMode: false);
+    public int StartIdle(IEnumerable<uint> appIds) => StartIdleCore(appIds, CardsPhase.None);
 
     /// <summary>
-    /// Inicia solo los juegos con cromos por soltar. Cada 10 minutos revisa los cromos:
-    /// saca los que terminaron y mete los siguientes. Cuando no queda ninguno, para.
+    /// Modo cromos, igual que ArchiSteamFarm:
+    /// los juegos con <see cref="HoursUntilCardDrops"/> horas o mas se corren de a uno hasta que
+    /// sueltan todo; los que tienen menos se corren juntos (hasta 32) solo para juntar horas.
+    /// Se revisa cada 10 minutos y cada vez que cae un item. Cuando no quedan cromos, para.
+    /// Devuelve cuantos juegos arrancaron (0 si no hay cromos por soltar).
     /// </summary>
-    public int StartCardIdle() => StartIdleCore(GamesWithCards(), cardsMode: true);
+    public int StartCardIdle()
+    {
+        var (ids, phase) = NextCardBatch();
+        return StartIdleCore(ids, phase);
+    }
 
-    public void StopIdle() => StartIdleCore([], cardsMode: false);
+    public void StopIdle() => StartIdleCore([], CardsPhase.None);
 
-    int StartIdleCore(IEnumerable<uint> appIds, bool cardsMode)
+    int StartIdleCore(IEnumerable<uint> appIds, CardsPhase phase)
     {
         uint[] ids;
         lock (gate)
@@ -252,7 +316,7 @@ public sealed class SteamIdleEngine : IDisposable
             ids = appIds.Distinct().Take(MaxGames).ToArray();
             running = ids;
         }
-        CardsMode = cardsMode && ids.Length > 0;
+        CardsPhase = ids.Length > 0 ? phase : CardsPhase.None;
         conn.SetGamesPlayed(ids);
 
         if (ids.Length > 0)
@@ -264,31 +328,45 @@ public sealed class SteamIdleEngine : IDisposable
         return ids.Length;
     }
 
-    void RotateCardGames()
+    (uint[] Ids, CardsPhase Phase) NextCardBatch()
     {
-        var next = GamesWithCards().Take(MaxGames).ToArray();
+        const int threshold = HoursUntilCardDrops * 60;
+        lock (gate)
+        {
+            var withCards = games.Where(g => g.CardsRemaining > 0).ToList();
+
+            var ready = withCards.Where(g => g.MinutesPlayed >= threshold).ToList();
+            if (ready.Count > 0)
+            {
+                // Si el que ya estaba soltando cromos sigue teniendo, no se cambia.
+                if (running.Length == 1 && ready.Any(g => g.AppId == running[0]))
+                    return ([running[0]], CardsPhase.Drops);
+                var next = ready.OrderByDescending(g => g.CardsRemaining)
+                                .ThenByDescending(g => g.MinutesPlayed)
+                                .First();
+                return ([next.AppId], CardsPhase.Drops);
+            }
+
+            // Ninguno llego al minimo: se juntan horas en todos a la vez, primero los mas cerca.
+            var hours = withCards.OrderByDescending(g => g.MinutesPlayed)
+                                 .Take(MaxGames)
+                                 .Select(g => g.AppId)
+                                 .ToArray();
+            return (hours, CardsPhase.Hours);
+        }
+    }
+
+    void UpdateCardGames()
+    {
+        var (next, phase) = NextCardBatch();
         if (next.Length == 0)
         {
             StopIdle();
-            Notice?.Invoke("Listo: ya no quedan cromos por soltar.");
+            Notice?.Invoke(new EngineNotice(EngineNoticeKind.NoCardsLeft));
             return;
         }
-        if (!next.Order().SequenceEqual(Running.Order()))
-            StartIdleCore(next, cardsMode: true);
-    }
-
-    async Task PeriodicRefreshAsync()
-    {
-        if (!IsLoggedIn || conn.State != ConnectionState.Online)
-            return;
-        try
-        {
-            await RefreshLibraryAsync();
-        }
-        catch (Exception ex)
-        {
-            Notice?.Invoke("No se pudo actualizar la biblioteca: " + ex.Message);
-        }
+        if (phase != CardsPhase || !next.Order().SequenceEqual(Running.Order()))
+            StartIdleCore(next, phase);
     }
 
     // ---------------------------------------------------------------- Privacidad
@@ -331,7 +409,7 @@ public sealed class SteamIdleEngine : IDisposable
             if (!force && accessToken is not null && DateTimeOffset.UtcNow < accessTokenExpires - TimeSpan.FromMinutes(5))
                 return;
             if (refreshToken is null || SteamId == 0)
-                throw new InvalidOperationException("No hay ninguna sesión iniciada.");
+                throw new SteamIdleException(SteamIdleError.NotLoggedIn);
 
             var result = await conn.GenerateAccessTokenAsync(SteamId, refreshToken);
             if (!string.IsNullOrEmpty(result.RefreshToken) && result.RefreshToken != refreshToken)
@@ -378,6 +456,7 @@ public sealed class SteamIdleEngine : IDisposable
     public void Dispose()
     {
         refreshTimer.Dispose();
+        itemTimer.Dispose();
         conn.Dispose();
         web.Dispose();
     }

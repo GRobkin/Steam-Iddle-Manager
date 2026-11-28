@@ -26,6 +26,28 @@ public enum ConnectionState
     Reconnecting,
 }
 
+/// <summary>En que esta el modo "solo con cromos".</summary>
+public enum CardsPhase
+{
+    /// <summary>No esta en modo cromos.</summary>
+    None,
+    /// <summary>Varios juegos juntos sumando horas hasta llegar al minimo para soltar cromos.</summary>
+    Hours,
+    /// <summary>Un solo juego soltando cromos (con varios a la vez Steam casi no suelta).</summary>
+    Drops,
+}
+
+public enum EngineNoticeKind
+{
+    CardsReadFailed,
+    LibraryRefreshFailed,
+    NoCardsLeft,
+    CardsDropped,
+}
+
+/// <summary>Aviso para mostrar al usuario. La interfaz lo traduce.</summary>
+public sealed record EngineNotice(EngineNoticeKind Kind, string? Detail = null, int Count = 0);
+
 /// <summary>
 /// Configuracion de privacidad tal como la tiene Steam. Se guarda entera para
 /// que al cambiar "Detalles de juego" no se pise el resto (perfil, inventario, etc.).
@@ -49,24 +71,31 @@ public sealed class PrivacyState
 }
 
 /// <summary>Steam rechazo el inicio de sesion con un codigo concreto.</summary>
-public sealed class SteamLoginException(EResult result) : Exception(Describe(result))
+public sealed class SteamLoginException(EResult result) : Exception($"Steam login failed: {result}")
 {
     public EResult Result { get; } = result;
 
     /// <summary>La sesion guardada ya no sirve y hay que volver a loguearse.</summary>
     public bool IsTokenProblem =>
         Result is EResult.InvalidPassword or EResult.AccessDenied or EResult.Expired or EResult.Revoked;
+}
 
-    public static string Describe(EResult result) => result switch
-    {
-        EResult.InvalidPassword => "Usuario o contraseña incorrectos.",
-        EResult.AccessDenied or EResult.Expired or EResult.Revoked => "La sesión guardada venció. Iniciá sesión de nuevo.",
-        EResult.RateLimitExceeded or EResult.AccountLoginDeniedThrottle => "Demasiados intentos. Esperá un rato y probá de nuevo.",
-        EResult.InvalidLoginAuthCode or EResult.TwoFactorCodeMismatch => "El código de Steam Guard no es correcto.",
-        EResult.ServiceUnavailable or EResult.TryAnotherCM => "Steam no está disponible ahora. Probá en unos minutos.",
-        _ => $"Steam rechazó el inicio de sesión ({result}).",
-    };
+public enum SteamIdleError
+{
+    NotLoggedIn,
+    ConnectFailed,
+    ConnectionLost,
+    PrivacyReadFailed,
+    PrivacyChangeRejected,
+}
+
+/// <summary>Error del motor con un codigo; la interfaz muestra el texto en el idioma elegido.</summary>
+public sealed class SteamIdleException(SteamIdleError error, string? detail = null)
+    : Exception(detail is null ? error.ToString() : $"{error}: {detail}")
+{
+    public SteamIdleError Error { get; } = error;
+    public string? Detail { get; } = detail;
 }
 
 /// <summary>La sesion web (cookie) no fue aceptada por Steam.</summary>
-public sealed class SteamWebAuthException() : Exception("Steam no aceptó la sesión web.");
+public sealed class SteamWebAuthException() : Exception("Steam rejected the web session.");

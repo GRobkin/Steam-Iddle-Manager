@@ -45,6 +45,11 @@ public sealed class SteamConnection : IDisposable
         manager.Subscribe<SteamUser.LoggedOffCallback>(OnLoggedOff);
         manager.Subscribe<SteamUser.AccountInfoCallback>(OnAccountInfo);
         manager.Subscribe<SteamUser.PlayingSessionStateCallback>(OnPlayingSessionState);
+        manager.Subscribe<SteamFriends.PersonaStateCallback>(OnPersonaState);
+
+        var items = new ItemAnnouncementHandler();
+        items.Announced += count => ItemsAnnounced?.Invoke(count);
+        client.AddHandler(items);
 
         new Thread(CallbackLoop) { IsBackground = true, Name = "SteamKit2 callbacks" }.Start();
     }
@@ -58,8 +63,14 @@ public sealed class SteamConnection : IDisposable
 
     public event Action<ConnectionState>? StateChanged;
     public event Action<string>? PersonaNameChanged;
+
+    /// <summary>Direccion de la foto de perfil (null si usa la de por defecto).</summary>
+    public event Action<string?>? AvatarChanged;
     public event Action<bool>? PlayingBlockedChanged;
     public event Action<EResult>? LoggedOff;
+
+    /// <summary>Steam informo la cantidad de items nuevos en el inventario.</summary>
+    public event Action<uint>? ItemsAnnounced;
 
     /// <summary>La sesion guardada dejo de servir mientras se reconectaba: hay que volver a loguearse.</summary>
     public event Action<EResult>? SessionLost;
@@ -112,8 +123,8 @@ public sealed class SteamConnection : IDisposable
     {
         isConnected = false;
         isLoggedOn = false;
-        connectTcs?.TrySetException(new IOException("No se pudo conectar con Steam."));
-        logonTcs?.TrySetException(new IOException("Se cortó la conexión con Steam."));
+        connectTcs?.TrySetException(new SteamIdleException(SteamIdleError.ConnectFailed));
+        logonTcs?.TrySetException(new SteamIdleException(SteamIdleError.ConnectionLost));
 
         if (keepOnline && !disposed)
         {
@@ -233,6 +244,8 @@ public sealed class SteamConnection : IDisposable
 
         isLoggedOn = true;
         friends.SetPersonaState(EPersonaState.Online);
+        // Pide los datos del propio perfil (nombre y foto); llegan en PersonaStateCallback.
+        friends.RequestFriendInfo(client.SteamID!, EClientPersonaStateFlag.PlayerName | EClientPersonaStateFlag.Presence);
         SendGamesPlayed();
         SetState(ConnectionState.Online);
     }
@@ -258,6 +271,18 @@ public sealed class SteamConnection : IDisposable
     }
 
     void OnAccountInfo(SteamUser.AccountInfoCallback cb) => PersonaNameChanged?.Invoke(cb.PersonaName);
+
+    void OnPersonaState(SteamFriends.PersonaStateCallback cb)
+    {
+        if (client.SteamID is null || cb.FriendID != client.SteamID)
+            return; // solo interesa el propio perfil
+
+        var hash = cb.AvatarHash;
+        var url = hash is { Length: > 0 } && hash.Any(b => b != 0)
+            ? $"https://avatars.steamstatic.com/{Convert.ToHexString(hash).ToLowerInvariant()}_medium.jpg"
+            : null;
+        AvatarChanged?.Invoke(url);
+    }
 
     // ---------------------------------------------------------------- Idle
 

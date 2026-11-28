@@ -50,12 +50,19 @@ public sealed class GameRow(GameInfo game) : INotifyPropertyChanged
         set { if (Set(ref isRunning, value)) OnChanged(nameof(StatusText)); }
     }
 
-    public string StatusText => isRunning ? "En marcha" : "Detenido";
+    public string StatusText => Loc.T(isRunning ? "Game_Running" : "Game_Stopped");
 
     public void Update(GameInfo g)
     {
         Minutes = g.MinutesPlayed;
         Cards = g.CardsRemaining;
+    }
+
+    /// <summary>Vuelve a pedir los textos que dependen del idioma.</summary>
+    public void RefreshTexts()
+    {
+        OnChanged(nameof(StatusText));
+        OnChanged(nameof(HoursText));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

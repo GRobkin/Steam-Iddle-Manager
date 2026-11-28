@@ -11,7 +11,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using QRCoder;
 using SteamIdle.Core;
-using SteamKit2.Authentication;
 
 namespace SteamIdle.App;
 
@@ -23,10 +22,17 @@ public partial class MainWindow : Window
     readonly ICollectionView view;
     readonly DispatcherTimer noticeTimer = new() { Interval = TimeSpan.FromSeconds(10) };
 
+    // Textos puestos desde el codigo: se vuelven a calcular al cambiar de idioma.
+    readonly Dictionary<FrameworkElement, Action> dynamicTexts = [];
+
+    readonly TrayIcon tray;
+    bool exitConfirmed;
+
     CancellationTokenSource? qrCts;
     TaskCompletionSource<string>? guardTcs;
     bool loginBusy;
     bool privacyBusy;
+    bool refreshing;
 
     public MainWindow()
     {
@@ -38,11 +44,11 @@ public partial class MainWindow : Window
         engine.AccountChanged += () => Ui(UpdateAccount);
         engine.GamesChanged += () => Ui(SyncRows);
         engine.RunningChanged += () => Ui(SyncRunning);
-        engine.Notice += msg => Ui(() => ShowNotice(msg));
+        engine.Notice += notice => Ui(() => ShowEngineNotice(notice));
         engine.SessionExpired += () => Ui(() =>
         {
             ShowLogin();
-            LoginError.Text = "La sesión venció. Iniciá sesión de nuevo.";
+            SetText(LoginError, () => Loc.T("Login_SessionExpired"));
         });
 
         GamesGrid.ItemsSource = rows;
@@ -50,20 +56,88 @@ public partial class MainWindow : Window
         view.Filter = FilterRow;
         ApplySort(CardsColumn, ListSortDirection.Descending);
 
+        BuildLanguageMenu();
+        Loc.Instance.LanguageChanged += OnLanguageChanged;
+
+        tray = new TrayIcon(open: RestoreFromTray, exit: ExitFromTray);
+
         noticeTimer.Tick += (_, _) => { NoticeText.Text = ""; noticeTimer.Stop(); };
-        StateChanged += (_, _) => RootBorder.BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 7 : 1);
+        StateChanged += OnWindowStateChanged;
         Loaded += OnLoaded;
-        Closed += (_, _) => engine.Dispose();
+        Closing += OnWindowClosing;
+        Closed += (_, _) =>
+        {
+            Loc.Instance.LanguageChanged -= OnLanguageChanged;
+            tray.Dispose();
+            engine.Dispose();
+        };
     }
 
     void Ui(Action action) => Dispatcher.BeginInvoke(action);
+
+    // ================================================================ Textos e idioma
+
+    void SetText(TextBlock target, Func<string> text)
+    {
+        void Apply() => target.Text = text();
+        dynamicTexts[target] = Apply;
+        Apply();
+    }
+
+    void SetContent(ContentControl target, Func<string> text)
+    {
+        void Apply() => target.Content = text();
+        dynamicTexts[target] = Apply;
+        Apply();
+    }
+
+    void ClearText(TextBlock target)
+    {
+        dynamicTexts.Remove(target);
+        target.Text = "";
+    }
+
+    void BuildLanguageMenu()
+    {
+        LanguageMenu.Items.Clear();
+        foreach (var (code, name) in Loc.Languages)
+        {
+            var item = new MenuItem { Header = name, IsChecked = code == Loc.Instance.Language };
+            item.Click += (_, _) =>
+            {
+                Loc.Instance.Language = code;
+                AppSettings.SaveLanguage(code);
+            };
+            LanguageMenu.Items.Add(item);
+        }
+        LanguageButton.Content = "🌐  " + Loc.Instance.Language.ToUpperInvariant();
+    }
+
+    void OnLanguageClick(object sender, RoutedEventArgs e)
+    {
+        LanguageMenu.PlacementTarget = LanguageButton;
+        LanguageMenu.Placement = PlacementMode.Bottom;
+        LanguageMenu.IsOpen = true;
+    }
+
+    void OnLanguageChanged()
+    {
+        BuildLanguageMenu();
+        tray.BuildMenu();
+        foreach (var apply in dynamicTexts.Values.ToList())
+            apply();
+        foreach (var row in rows)
+            row.RefreshTexts();
+        UpdateCounters();
+        NoticeText.Text = "";
+    }
 
     // ================================================================ Inicio
 
     async void OnLoaded(object sender, RoutedEventArgs e)
     {
         ShowLogin(startQr: false);
-        SetLoginBusy(true, "Conectando…");
+        SetLoginBusy(true);
         try
         {
             if (await engine.TryResumeSessionAsync())
@@ -74,7 +148,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            LoginError.Text = "No se pudo conectar con Steam: " + ex.Message;
+            SetText(LoginError, () => Loc.F("Login_ResumeFailed", Loc.Describe(ex)));
         }
         finally
         {
@@ -91,7 +165,7 @@ public partial class MainWindow : Window
         LogoutButton.Visibility = Visibility.Collapsed;
         HideGuard();
         PassBox.Clear();
-        LoginError.Text = "";
+        ClearText(LoginError);
 
         WindowState = WindowState.Normal;
         ResizeMode = ResizeMode.NoResize;
@@ -117,15 +191,15 @@ public partial class MainWindow : Window
         LogoutButton.Visibility = Visibility.Visible;
 
         ResizeMode = ResizeMode.CanResize;
-        MinWidth = 700;
-        MinHeight = 540;
-        Width = 780;
+        MinWidth = 760;
+        MinHeight = 560;
+        Width = 840;
         Height = 720;
         CenterOnScreen();
 
         UpdateAccount();
         UpdateStatusBar();
-        GridEmptyText.Text = "Cargando biblioteca…";
+        SetText(GridEmptyText, () => Loc.T("Idle_Loading"));
         GridEmptyText.Visibility = Visibility.Visible;
 
         await Task.WhenAll(LoadPrivacyAsync(), LoadGamesAsync());
@@ -170,7 +244,7 @@ public partial class MainWindow : Window
                 if (ct.IsCancellationRequested)
                     return;
                 QrImage.Source = null;
-                QrHint.Text = "El código venció o se cortó la conexión. Generando otro…";
+                SetText(QrHint, () => Loc.T("Login_QrExpired"));
             }
 
             try { await Task.Delay(TimeSpan.FromSeconds(5), ct); }
@@ -193,7 +267,7 @@ public partial class MainWindow : Window
 
         QrImage.Source = image;
         QrPlaceholder.Visibility = Visibility.Collapsed;
-        QrHint.Text = "Escaneálo con la app de Steam del celular. No tipeás contraseña.";
+        SetText(QrHint, () => Loc.T("Login_QrHint"));
     }
 
     // ================================================================ Login con usuario y contrasena
@@ -212,34 +286,26 @@ public partial class MainWindow : Window
         var pass = PassBox.Password;
         if (user.Length == 0 || pass.Length == 0)
         {
-            LoginError.Text = "Completá usuario y contraseña.";
+            SetText(LoginError, () => Loc.T("Login_MissingFields"));
             return;
         }
 
-        SetLoginBusy(true, "Conectando…");
+        SetLoginBusy(true);
         var authenticator = new SteamGuardAuthenticator(
-            deviceCode: wrong => AskGuardCode(wrong
-                ? "El código no era correcto. Probá con el que aparece ahora en la app."
-                : "Escribí el código de Steam Guard que aparece en la app de Steam del celular."),
-            emailCode: (email, wrong) => AskGuardCode(wrong
-                ? "El código no era correcto. Revisá el último correo de Steam."
-                : $"Steam te mandó un código al correo ({email})."));
+            deviceCode: wrong => AskGuardCode(() => Loc.T(wrong ? "Guard_DeviceWrong" : "Guard_Device")),
+            emailCode: (email, wrong) => AskGuardCode(() => wrong ? Loc.T("Guard_EmailWrong") : Loc.F("Guard_Email", email)));
         try
         {
             await engine.LoginWithCredentialsAsync(user, pass, authenticator);
             await EnterMainAsync();
         }
-        catch (AuthenticationException ex)
-        {
-            LoginError.Text = SteamLoginException.Describe(ex.Result);
-        }
         catch (TaskCanceledException) when (guardTcs?.Task.IsCanceled == true)
         {
-            LoginError.Text = "Inicio de sesión cancelado.";
+            SetText(LoginError, () => Loc.T("Login_Cancelled"));
         }
         catch (Exception ex)
         {
-            LoginError.Text = ex.Message;
+            SetText(LoginError, () => Loc.Describe(ex));
         }
         finally
         {
@@ -249,20 +315,20 @@ public partial class MainWindow : Window
         }
     }
 
-    void SetLoginBusy(bool busy, string? text = null)
+    void SetLoginBusy(bool busy)
     {
         loginBusy = busy;
         LoginButton.IsEnabled = !busy;
         UserBox.IsEnabled = PassBox.IsEnabled = !busy;
-        LoginButton.Content = busy ? text ?? "Conectando…" : "Iniciar sesión";
+        SetContent(LoginButton, () => Loc.T(busy ? "Login_Connecting" : "Login_Button"));
         if (busy)
-            LoginError.Text = "";
+            ClearText(LoginError);
     }
 
-    Task<string> AskGuardCode(string message) => Dispatcher.Invoke(() =>
+    Task<string> AskGuardCode(Func<string> message) => Dispatcher.Invoke(() =>
     {
         guardTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        GuardMessage.Text = message;
+        SetText(GuardMessage, message);
         GuardCodeBox.Clear();
         CredentialsPanel.Visibility = Visibility.Collapsed;
         GuardPanel.Visibility = Visibility.Visible;
@@ -287,7 +353,7 @@ public partial class MainWindow : Window
         var code = GuardCodeBox.Text.Trim();
         if (code.Length == 0)
             return;
-        GuardMessage.Text = "Verificando…";
+        SetText(GuardMessage, () => Loc.T("Guard_Verifying"));
         guardTcs?.TrySetResult(code);
     }
 
@@ -300,6 +366,37 @@ public partial class MainWindow : Window
         var name = engine.PersonaName ?? engine.AccountName ?? "";
         AccountNameText.Text = name;
         AvatarLetter.Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "";
+        ShowAvatar(engine.AvatarUrl);
+    }
+
+    string? shownAvatar;
+
+    void ShowAvatar(string? url)
+    {
+        if (url == shownAvatar)
+            return;
+        shownAvatar = url;
+        if (url is null)
+        {
+            AvatarImage.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.UriSource = new Uri(url);
+        image.DecodePixelWidth = 64;
+        image.EndInit();
+        // Se muestra recien cuando termino de bajar; si falla, queda la inicial.
+        image.DownloadCompleted += (_, _) =>
+        {
+            if (shownAvatar == url)
+                AvatarImage.Visibility = Visibility.Visible;
+        };
+        image.DownloadFailed += (_, _) => AvatarImage.Visibility = Visibility.Collapsed;
+        AvatarImage.Fill = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+        if (!image.IsDownloading)
+            AvatarImage.Visibility = Visibility.Visible;
     }
 
     void OnLogoutClick(object sender, RoutedEventArgs e)
@@ -315,6 +412,7 @@ public partial class MainWindow : Window
     async Task LoadPrivacyAsync()
     {
         SetPrivacyBusy(true);
+        SetText(PrivacyDescription, () => Loc.T("Privacy_Loading"));
         try
         {
             UpdatePrivacy(await engine.GetPrivacyAsync());
@@ -322,8 +420,9 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             PrivacyStateText.Text = "?";
+            dynamicTexts.Remove(PrivacyStateText);
             PrivacyDot.Fill = (Brush)FindResource("StopBrush");
-            PrivacyDescription.Text = "No se pudo leer la privacidad: " + ex.Message;
+            SetText(PrivacyDescription, () => Loc.F("Privacy_ReadFailed", Loc.Describe(ex)));
         }
         finally
         {
@@ -340,15 +439,15 @@ public partial class MainWindow : Window
         if (privacyBusy)
             return;
         SetPrivacyBusy(true);
-        PrivacyDescription.Text = "Cambiando…";
+        SetText(PrivacyDescription, () => Loc.T("Privacy_Changing"));
         try
         {
             UpdatePrivacy(await engine.SetGameDetailsHiddenAsync(hide));
-            ShowNotice(hide ? "Listo: OCULTO." : "Listo: PÚBLICO.");
+            ShowNotice(Loc.T(hide ? "Privacy_DoneHidden" : "Privacy_DonePublic"));
         }
         catch (Exception ex)
         {
-            PrivacyDescription.Text = "No se pudo cambiar: " + ex.Message;
+            SetText(PrivacyDescription, () => Loc.F("Privacy_ChangeFailed", Loc.Describe(ex)));
         }
         finally
         {
@@ -364,18 +463,10 @@ public partial class MainWindow : Window
 
     void UpdatePrivacy(PrivacyState state)
     {
-        if (state.GameDetailsHidden)
-        {
-            PrivacyStateText.Text = "OCULTO";
-            PrivacyDot.Fill = (Brush)FindResource("RedDotBrush");
-            PrivacyDescription.Text = "Los demás te ven En línea, pero no qué juego estás ejecutando.";
-        }
-        else
-        {
-            PrivacyStateText.Text = "PÚBLICO";
-            PrivacyDot.Fill = (Brush)FindResource("RunBrush");
-            PrivacyDescription.Text = "Los demás ven a qué estás jugando y tus horas de juego.";
-        }
+        var hidden = state.GameDetailsHidden;
+        PrivacyDot.Fill = (Brush)FindResource(hidden ? "RedDotBrush" : "RunBrush");
+        SetText(PrivacyStateText, () => Loc.T(hidden ? "Privacy_Hidden" : "Privacy_Public"));
+        SetText(PrivacyDescription, () => Loc.T(hidden ? "Privacy_HiddenDesc" : "Privacy_PublicDesc"));
     }
 
     // ================================================================ Juegos
@@ -388,8 +479,30 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            GridEmptyText.Text = "No se pudo cargar la biblioteca: " + ex.Message;
+            SetText(GridEmptyText, () => Loc.F("Idle_LoadFailed", Loc.Describe(ex)));
             GridEmptyText.Visibility = Visibility.Visible;
+        }
+    }
+
+    async void OnRefreshClick(object sender, RoutedEventArgs e)
+    {
+        if (refreshing)
+            return;
+        refreshing = true;
+        RefreshButton.IsEnabled = false;
+        try
+        {
+            await engine.RefreshLibraryAsync();
+            ShowNotice(Loc.T("Idle_Refreshed"));
+        }
+        catch (Exception ex)
+        {
+            ShowNotice(Loc.F("Notice_RefreshFailed", Loc.Describe(ex)));
+        }
+        finally
+        {
+            refreshing = false;
+            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -420,7 +533,7 @@ public partial class MainWindow : Window
 
         if (rows.Count == 0 && engine.IsLoggedIn)
         {
-            GridEmptyText.Text = "No se encontraron juegos en la cuenta.";
+            SetText(GridEmptyText, () => Loc.T("Idle_NoGames"));
             GridEmptyText.Visibility = Visibility.Visible;
         }
         else
@@ -446,7 +559,7 @@ public partial class MainWindow : Window
     {
         var selected = rows.Count(r => r.IsChecked);
         var running = rows.Count(r => r.IsRunning);
-        GamesCounter.Text = $"{selected} seleccionados · {running} en marcha";
+        GamesCounter.Text = Loc.F("Idle_Counter", selected, running);
         UpdateStatusBar();
     }
 
@@ -484,29 +597,24 @@ public partial class MainWindow : Window
         var ordered = view.Cast<GameRow>().Concat(rows).Where(r => r.IsChecked).Select(r => r.AppId).Distinct().ToList();
         if (ordered.Count == 0)
         {
-            ShowNotice("Marcá al menos un juego.");
+            ShowNotice(Loc.T("Idle_NoneChecked"));
             return;
         }
         var started = engine.StartIdle(ordered);
         if (started < ordered.Count)
-            ShowNotice($"Steam permite {SteamIdleEngine.MaxGames} juegos a la vez: se iniciaron los primeros {started}.");
+            ShowNotice(Loc.F("Idle_Max", SteamIdleEngine.MaxGames, started));
         if (engine.PlayingBlocked)
-            ShowNotice("Estás jugando en otro lado: el idle arranca cuando cierres ese juego.");
+            ShowNotice(Loc.T("Idle_Blocked"));
     }
 
     void OnStopClick(object sender, RoutedEventArgs e) => engine.StopIdle();
 
     void OnStartCardsClick(object sender, RoutedEventArgs e)
     {
-        var started = engine.StartCardIdle();
-        if (started == 0)
-            ShowNotice("No hay juegos con cromos por soltar.");
-        else
-        {
-            var total = engine.GamesWithCards().Count;
-            if (total > started)
-                ShowNotice($"Hay {total} juegos con cromos: se van rotando de a {started}.");
-        }
+        if (engine.StartCardIdle() == 0)
+            ShowNotice(Loc.T("Idle_NoCards"));
+        else if (engine.PlayingBlocked)
+            ShowNotice(Loc.T("Idle_Blocked"));
     }
 
     void OnGridSorting(object sender, DataGridSortingEventArgs e)
@@ -567,35 +675,55 @@ public partial class MainWindow : Window
         switch (engine.State)
         {
             case ConnectionState.Online when engine.PlayingBlocked:
-                text = "Estás jugando en otro lado: el idle está en pausa hasta que cierres ese juego";
+                text = Loc.T("Status_Blocked");
                 dot = "AmberBrush";
                 break;
             case ConnectionState.Online:
-                var running = engine.Running.Count;
+                var running = engine.Running;
                 var cards = rows.Sum(r => r.Cards);
-                text = $"Steam conectado · {running} {(running == 1 ? "juego sumando" : "juegos sumando")} horas · {cards} cromos por soltar";
+                var activity = engine.CardsPhase switch
+                {
+                    CardsPhase.Drops => Loc.F("Status_CardsDrops",
+                        running.Select(id => rowsById.GetValueOrDefault(id)?.Name).FirstOrDefault(n => n is not null) ?? "?"),
+                    CardsPhase.Hours => Loc.F("Status_CardsHours", running.Count, SteamIdleEngine.HoursUntilCardDrops),
+                    _ => running.Count == 1 ? Loc.T("Status_OneGame") : Loc.F("Status_Games", running.Count),
+                };
+                text = Loc.F("Status_Online", activity, cards);
                 dot = "RunBrush";
                 break;
             case ConnectionState.Connecting:
-                text = "Conectando con Steam…";
+                text = Loc.T("Status_Connecting");
                 dot = "AmberBrush";
                 break;
             case ConnectionState.Connected:
-                text = "Conectado a Steam · falta iniciar sesión";
+                text = Loc.T("Status_Connected");
                 dot = "AccentBrush";
                 break;
             case ConnectionState.Reconnecting:
-                text = "Se cortó la conexión. Reconectando…";
+                text = Loc.T("Status_Reconnecting");
                 dot = "AmberBrush";
                 break;
             default:
-                text = "Sin conexión a Steam";
+                text = Loc.T("Status_Disconnected");
                 dot = "RedDotBrush";
                 break;
         }
         StatusText.Text = text;
+        StatusText.ToolTip = text;
+        tray.SetStatus(text);
         StatusDot.Fill = (Brush)FindResource(dot);
     }
+
+    void ShowEngineNotice(EngineNotice notice) => ShowNotice(notice.Kind switch
+    {
+        EngineNoticeKind.CardsReadFailed => Loc.F("Notice_CardsReadFailed", notice.Detail),
+        EngineNoticeKind.LibraryRefreshFailed => Loc.F("Notice_RefreshFailed", notice.Detail),
+        EngineNoticeKind.NoCardsLeft => Loc.T("Notice_NoCardsLeft"),
+        EngineNoticeKind.CardsDropped => notice.Count == 1
+            ? Loc.T("Notice_CardDropped")
+            : Loc.F("Notice_CardsDropped", notice.Count),
+        _ => notice.Kind.ToString(),
+    });
 
     void ShowNotice(string message)
     {
@@ -607,7 +735,43 @@ public partial class MainWindow : Window
 
     // ================================================================ Ventana
 
+    /// <summary>El boton – (o minimizar desde la barra de tareas) manda la ventana a la bandeja.</summary>
     void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
+    void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        RootBorder.BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 7 : 1);
+        if (WindowState == WindowState.Minimized)
+            Hide(); // sigue corriendo: queda solo el icono al lado del reloj
+    }
+
+    void RestoreFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    /// <summary>"Salir" del menu de la bandeja: cierra sin preguntar.</summary>
+    void ExitFromTray()
+    {
+        exitConfirmed = true;
+        Close();
+    }
+
+    /// <summary>La X cierra el programa, pero antes pide confirmacion.</summary>
     void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        // Sin ventana visible (por ejemplo, Windows apagandose) no se puede preguntar.
+        if (exitConfirmed || !IsVisible)
+            return;
+        e.Cancel = true;
+        if (ConfirmDialog.Ask(this, idling: engine.Running.Count > 0))
+        {
+            exitConfirmed = true;
+            Dispatcher.BeginInvoke(Close);
+        }
+    }
 }
