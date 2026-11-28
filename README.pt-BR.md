@@ -7,8 +7,11 @@
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Estado](https://img.shields.io/badge/estado-vers%C3%A3o%20inicial-orange)](#aviso-de-versão-inicial)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/GRobkin/Steam-Iddle-Manager/total?label=downloads)](https://github.com/GRobkin/Steam-Iddle-Manager/releases)
 
 Programa para Windows que joga seus jogos da Steam sem abri-los (idle), para somar horas e ganhar cartas colecionáveis. Também oculta ou mostra o que você está jogando no seu perfil.
+
+**[⬇ Baixar SteamIdleManager.exe](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe)** (Windows 10/11, 64 bits, não precisa instalar)
 
 <!-- captura de tela -->
 
@@ -22,11 +25,19 @@ Programa para Windows que joga seus jogos da Steam sem abri-los (idle), para som
 
 ## Download
 
-1. Entre em [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest) e baixe `SteamIdleManager.exe`.
-2. Salve em uma pasta onde você tenha permissão de escrita (o programa salva a sessão ali, se você escolher lembrá-la).
+1. Baixe o [`SteamIdleManager.exe`](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe) da última versão. As versões anteriores estão em [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases).
+2. Salve em uma pasta onde você tenha permissão de escrita, por exemplo a Área de Trabalho ou uma pasta sua (não em `Arquivos de Programas`). O programa salva ali a sessão e o idioma.
 3. Abra. Não precisa instalar nada.
 
 Requisitos: Windows 10 ou 11 de 64 bits. O `.exe` tem uns 71 MB e já traz tudo o que precisa: não é necessário ter .NET, a Steam aberta nem os jogos instalados.
+
+### Se o Windows mostrar "O Windows protegeu o computador"
+
+É normal: o `.exe` não tem assinatura digital (o certificado é pago) e é um programa novo, então o Windows SmartScreen ainda não o conhece. Para abrir, clique em **Mais informações** e depois em **Executar assim mesmo**. Só acontece na primeira vez.
+
+Pelo mesmo motivo, algum antivírus pode marcá-lo como suspeito. O código completo está neste repositório para que qualquer pessoa possa revisá-lo ou compilá-lo por conta própria (veja [Compilar a partir do código](#compilar-a-partir-do-código)).
+
+Na primeira vez, pode demorar alguns segundos a mais para abrir, porque descompacta alguns arquivos internos. Depois abre normalmente.
 
 ## Uso
 

@@ -7,8 +7,11 @@
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Status](https://img.shields.io/badge/status-early%20version-orange)](#early-version-notice)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/GRobkin/Steam-Iddle-Manager/total?label=downloads)](https://github.com/GRobkin/Steam-Iddle-Manager/releases)
 
 A Windows program that plays your Steam games without opening them (idling), to add playtime and get trading card drops. It can also hide or show what you're playing on your profile.
+
+**[⬇ Download SteamIdleManager.exe](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe)** (Windows 10/11, 64-bit, no installation needed)
 
 <!-- screenshot -->
 
@@ -22,11 +25,19 @@ A Windows program that plays your Steam games without opening them (idling), to 
 
 ## Download
 
-1. Go to [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest) and download `SteamIdleManager.exe`.
-2. Save it in a folder you can write to (the program saves your session there, if you choose to remember it).
+1. Download [`SteamIdleManager.exe`](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe) from the latest version. Older versions are in [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases).
+2. Save it in a folder you can write to, such as the Desktop or a folder of your own (not `Program Files`). The program saves your session and language there.
 3. Open it. Nothing to install.
 
 Requirements: 64-bit Windows 10 or 11. The `.exe` is about 71 MB and includes everything it needs: you don't need .NET, Steam running, or the games installed.
+
+### If Windows shows "Windows protected your PC"
+
+This is expected: the `.exe` isn't digitally signed (the certificate costs money) and it's a new program, so Windows SmartScreen doesn't know it yet. To open it, click **More info** and then **Run anyway**. It only happens the first time.
+
+For the same reason, some antivirus programs may flag it as suspicious. The full source code is in this repository so anyone can review it, or build it themselves (see [Building from source](#building-from-source)).
+
+The first launch may take a few extra seconds while it unpacks some internal files. After that it opens normally.
 
 ## Usage
 

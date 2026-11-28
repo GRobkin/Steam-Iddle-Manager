@@ -7,8 +7,11 @@
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Estado](https://img.shields.io/badge/estado-versi%C3%B3n%20temprana-orange)](#aviso-de-versión-temprana)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
+[![Descargas](https://img.shields.io/github/downloads/GRobkin/Steam-Iddle-Manager/total?label=descargas)](https://github.com/GRobkin/Steam-Iddle-Manager/releases)
 
 Programa para Windows que juega tus juegos de Steam sin abrirlos (idle), para sumar horas y soltar cromos. También oculta o muestra a qué estás jugando en tu perfil.
+
+**[⬇ Descargar SteamIdleManager.exe](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe)** (Windows 10/11, 64 bits, no necesita instalación)
 
 <!-- captura -->
 
@@ -22,11 +25,19 @@ Programa para Windows que juega tus juegos de Steam sin abrirlos (idle), para su
 
 ## Descarga
 
-1. Entrá a [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest) y descargá `SteamIdleManager.exe`.
-2. Guardalo en una carpeta donde tengas permiso de escritura (el programa guarda ahí la sesión, si elegís recordarla).
+1. Descargá [`SteamIdleManager.exe`](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe) desde la última versión. Las versiones anteriores están en [Releases](https://github.com/GRobkin/Steam-Iddle-Manager/releases).
+2. Guardalo en una carpeta donde tengas permiso de escritura, por ejemplo el Escritorio o una carpeta propia (no en `Archivos de programa`). El programa guarda ahí la sesión y el idioma.
 3. Abrilo. No hace falta instalar nada.
 
 Requisitos: Windows 10 u 11 de 64 bits. El `.exe` pesa unos 71 MB y ya trae todo lo necesario: no hace falta tener .NET, Steam abierto ni los juegos instalados.
+
+### Si Windows muestra "Windows protegió su PC"
+
+Es normal: el `.exe` no está firmado digitalmente (el certificado es pago) y es un programa nuevo, así que Windows SmartScreen no lo conoce. Para abrirlo, hacé clic en **Más información** y después en **Ejecutar de todas formas**. Solo pasa la primera vez.
+
+Por el mismo motivo, algún antivirus puede marcarlo como sospechoso. El código está completo en este repositorio para que cualquiera pueda revisarlo, o compilarlo por su cuenta (ver [Compilar desde el código](#compilar-desde-el-código)).
+
+La primera vez que lo abrís puede tardar unos segundos más, porque descomprime algunos archivos internos. Después abre normal.
 
 ## Uso
 
