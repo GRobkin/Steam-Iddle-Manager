@@ -133,11 +133,6 @@ El ejecutable queda en la carpeta `dist`.
 
 Dependencias principales: [SteamKit2](https://github.com/SteamRE/SteamKit) (conexión con Steam) y [QRCoder](https://github.com/codebude/QRCoder) (generación del código QR).
 
-## Hoja de ruta
-
-- Modo consola, para correrlo sin ventana en un servidor.
-- Opción para que arranque solo con Windows.
-
 ## Licencia
 
 [MIT](LICENSE): podés usar, copiar, modificar y compartir el código, también en otros proyectos, siempre que mantengas el aviso de copyright y la licencia.
