@@ -55,6 +55,10 @@
                                        VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Border>
+                    <Button x:Name="SellButton" Content="{local:T Title_Sell}" Visibility="Collapsed"
+                            Style="{StaticResource BtnOutline}" Height="28" FontSize="12" Margin="0,0,10,0"
+                            ToolTip="{local:T Title_SellTip}"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Click="OnSellClick"/>
                     <Button x:Name="LogoutButton" Content="{local:T Title_Logout}" Visibility="Collapsed"
                             Style="{StaticResource BtnOutline}" Height="28" FontSize="12" Margin="0,0,10,0"
                             WindowChrome.IsHitTestVisibleInChrome="True" Click="OnLogoutClick"/>

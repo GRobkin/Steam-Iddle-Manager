@@ -193,6 +193,7 @@ public sealed class SteamIdleEngine : IDisposable
         SteamId = 0;
         refreshToken = null;
         accessToken = null;
+        wallet = null;
         web.Clear();
         AccountChanged?.Invoke();
         GamesChanged?.Invoke();
@@ -294,9 +295,7 @@ public sealed class SteamIdleEngine : IDisposable
     public int StartIdle(IEnumerable<uint> appIds) => StartIdleCore(appIds, CardsPhase.None);
 
     /// <summary>
-    /// Modo cromos, igual que ArchiSteamFarm:
-    /// los juegos con <see cref="HoursUntilCardDrops"/> horas o mas se corren de a uno hasta que
-    /// sueltan todo; los que tienen menos se corren juntos (hasta 32) solo para juntar horas.
+    /// Modo cromos: corre juntos todos los juegos con cromos por soltar (hasta 32).
     /// Se revisa cada 10 minutos y cada vez que cae un item. Cuando no quedan cromos, para.
     /// Devuelve cuantos juegos arrancaron (0 si no hay cromos por soltar).
     /// </summary>
@@ -330,29 +329,16 @@ public sealed class SteamIdleEngine : IDisposable
 
     (uint[] Ids, CardsPhase Phase) NextCardBatch()
     {
-        const int threshold = HoursUntilCardDrops * 60;
         lock (gate)
         {
-            var withCards = games.Where(g => g.CardsRemaining > 0).ToList();
-
-            var ready = withCards.Where(g => g.MinutesPlayed >= threshold).ToList();
-            if (ready.Count > 0)
-            {
-                // Si el que ya estaba soltando cromos sigue teniendo, no se cambia.
-                if (running.Length == 1 && ready.Any(g => g.AppId == running[0]))
-                    return ([running[0]], CardsPhase.Drops);
-                var next = ready.OrderByDescending(g => g.CardsRemaining)
-                                .ThenByDescending(g => g.MinutesPlayed)
-                                .First();
-                return ([next.AppId], CardsPhase.Drops);
-            }
-
-            // Ninguno llego al minimo: se juntan horas en todos a la vez, primero los mas cerca.
-            var hours = withCards.OrderByDescending(g => g.MinutesPlayed)
-                                 .Take(MaxGames)
-                                 .Select(g => g.AppId)
-                                 .ToArray();
-            return (hours, CardsPhase.Hours);
+            // Prueba: todos los juegos con cromos a la vez (hasta 32), sin separar por horas.
+            var ids = games.Where(g => g.CardsRemaining > 0)
+                           .OrderByDescending(g => g.CardsRemaining)
+                           .ThenByDescending(g => g.MinutesPlayed)
+                           .Take(MaxGames)
+                           .Select(g => g.AppId)
+                           .ToArray();
+            return (ids, CardsPhase.Drops);
         }
     }
 
@@ -383,6 +369,81 @@ public sealed class SteamIdleEngine : IDisposable
         var current = await GetPrivacyAsync(ct);
         return await WebAsync(c => web.SetGameDetailsAsync(current, hide, c), ct);
     }
+
+    // ---------------------------------------------------------------- Mercado
+
+    WalletInfo? wallet;
+
+    /// <summary>Moneda y comisiones del mercado de esta cuenta.</summary>
+    public async Task<WalletInfo> GetWalletAsync(CancellationToken ct = default)
+    {
+        var w = await WebAsync(web.GetWalletAsync, ct);
+        wallet = w;
+        return w;
+    }
+
+    /// <summary>Cromos y/o skins grises de CS2 que se pueden vender, agrupados por objeto.</summary>
+    public async Task<IReadOnlyList<MarketItem>> GetSellableItemsAsync(
+        bool cards, bool csSkins, CancellationToken ct = default)
+    {
+        var list = new List<MarketItem>();
+        if (cards)
+            list.AddRange(await WebAsync(c => web.GetInventoryAsync(753, "6", c), ct));
+        if (csSkins)
+            list.AddRange(await WebAsync(c => web.GetInventoryAsync(730, "2", c), ct));
+        return list;
+    }
+
+    /// <summary>
+    /// Precio para vender al instante (a la mejor oferta de compra). Consulta rapida.
+    /// En monedas con minimo alto (como el peso uruguayo) Steam muestra "al minimo" ofertas que en
+    /// realidad son menores, asi que una oferta igual al minimo NO cuenta como venta instantanea.
+    /// </summary>
+    public async Task<MarketPrice> GetPriceAsync(MarketItem item, CancellationToken ct = default)
+    {
+        var w = wallet ?? await GetWalletAsync(ct);
+        var (maxBuy, currency) = await WebAsync(c => web.GetMaxBuyOrderAsync(item.AppId, item.MarketHashName, c), ct);
+        if (currency != 0 && currency != w.Currency)
+            throw new SteamIdleException(SteamIdleError.MarketReadFailed, $"currency {currency}");
+
+        if (maxBuy is not { } buy)
+            return new MarketPrice(PriceStatus.NoBuyers, 0, 0);
+
+        // En monedas de unidades enteras Steam redondea la oferta hacia arriba: una oferta real de
+        // $U 3,60 aparece como $U 4, y publicar a $U 4 no se vende. Se pide un paso menos.
+        var safe = w.WholeUnits ? buy - w.Increment : buy;
+        if (buy > w.MinBuyerPrice && safe >= w.MinBuyerPrice)
+        {
+            var b = MarketFees.FromBuyerPrice(safe, w);
+            return new MarketPrice(PriceStatus.Sellable, b.BuyerPrice, b.SellerPrice);
+        }
+        return new MarketPrice(PriceStatus.BelowMinimum, w.MinBuyerPrice, 0);
+    }
+
+    /// <summary>Todas tus publicaciones activas (y las que esperan confirmacion).</summary>
+    public Task<List<MyListing>> GetMyListingsAsync(CancellationToken ct = default) =>
+        WebAsync(web.GetMyListingsAsync, ct);
+
+    /// <summary>Retira una publicacion: el objeto vuelve al inventario. Null si salio bien, si no el motivo.</summary>
+    public Task<string?> RemoveListingAsync(MyListing listing, CancellationToken ct = default) =>
+        WebAsync(c => web.RemoveListingAsync(listing.ListingId, c), ct);
+
+    /// <summary>Cuantas gemas da una unidad de este cromo. Null si no se puede convertir.</summary>
+    public async Task<int?> GetGemValueAsync(MarketItem item, CancellationToken ct = default) =>
+        item.CanBecomeGems
+            ? await WebAsync(c => web.GetGemValueAsync(item.GemAppId, item.GemItemType, item.GemBorder, c), ct)
+            : null;
+
+    /// <summary>Convierte una unidad en gemas. No se puede deshacer.</summary>
+    public Task<SellResult> ConvertToGemsAsync(MarketItem item, ulong assetId, int expectedGems, CancellationToken ct = default) =>
+        WebAsync(c => web.GrindIntoGemsAsync(item.GemAppId, item.ContextId, assetId, expectedGems, c), ct);
+
+    /// <summary>
+    /// Publica una unidad a <paramref name="sellerPrice"/> (lo que recibis, sin comisiones).
+    /// Si la cuenta tiene Steam Guard en el celular, hay que confirmarla en la app.
+    /// </summary>
+    public Task<SellResult> SellAsync(MarketItem item, ulong assetId, long sellerPrice, CancellationToken ct = default) =>
+        WebAsync(c => web.SellAsync(item.AppId, item.ContextId, assetId, sellerPrice, c), ct);
 
     // ---------------------------------------------------------------- Sesion web
 

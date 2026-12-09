@@ -2,13 +2,13 @@
 
 **Español** · [English](README.en.md) · [Português](README.pt-BR.md)
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.1.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.2.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Estado](https://img.shields.io/badge/estado-beta-orange)](#versión-beta)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
-Programa para Windows que juega tus juegos de Steam sin abrirlos (idle), para sumar horas y soltar cromos. También oculta o muestra a qué estás jugando en tu perfil.
+Programa para Windows que juega tus juegos de Steam sin abrirlos (idle), para sumar horas y soltar cromos. También vende tus cromos al instante, convierte en gemas los que no se pueden vender y oculta o muestra a qué estás jugando en tu perfil.
 
 **[⬇ Descargar SteamIdleManager.exe](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe)** (Windows 10/11, 64 bits, no necesita instalación)
 
@@ -17,7 +17,9 @@ Programa para Windows que juega tus juegos de Steam sin abrirlos (idle), para su
 ## Qué hace
 
 - Suma horas en los juegos que elijas, sin instalar ni abrir los juegos.
-- Saca los cromos que te quedan por soltar, de a un juego por vez, que es como Steam los suelta.
+- Saca los cromos que te quedan por soltar, con todos los juegos que tienen cromos a la vez.
+- Vende cromos y skins grises de CS2 a la mejor oferta de compra, para que la venta sea instantánea.
+- Convierte en gemas los cromos que no se pueden vender.
 - En español, inglés y portugués.
 - Oculta o muestra "Detalles de juego" y "Horas de juego" de tu perfil, sin tocar el resto de la privacidad.
 - Se conecta directo a Steam como un cliente más. No usa `steam_api.dll` ni necesita el juego instalado.
@@ -74,11 +76,7 @@ Botones principales:
 - **Marcar todo** y **Desmarcar todo**.
 - **Iniciar**: arranca los juegos marcados.
 - **Parar**: corta el idle.
-- **Iniciar solo con cromos**: se ocupa solo de los juegos con cromos por soltar, en dos pasos:
-  1. Los juegos con menos de 3 horas corren juntos (hasta 32) para juntar horas, porque muchas cuentas no reciben cromos de un juego antes de eso.
-  2. Los que ya tienen 3 horas o más corren de a uno, porque con varios juegos a la vez Steam casi no suelta cromos.
-
-  Cuando un juego termina sus cromos, pasa al siguiente. Cuando no queda ninguno, se detiene solo.
+- **Iniciar solo con cromos**: corre juntos todos los juegos con cromos por soltar (hasta 32, primero los que tienen más cromos). Cuando un juego termina sus cromos, deja lugar al siguiente. Cuando no queda ninguno, se detiene solo.
 - **Actualizar**: vuelve a leer juegos, horas y cromos.
 
 Los cromos se actualizan solos cada 10 minutos y también cuando Steam avisa que llegó algo nuevo al inventario, así que un cromo que cae aparece descontado en unos segundos.
@@ -86,6 +84,23 @@ Los cromos se actualizan solos cada 10 minutos y también cuando Steam avisa que
 El buscador filtra por nombre o por AppID.
 
 La barra de estado muestra la conexión con Steam, qué está haciendo el idle y cuántos cromos quedan por soltar.
+
+### Vender cromos y skins grises
+
+El botón **$ Vender**, en la barra de arriba, abre la ventana de venta. Al abrirse lee tu inventario (cromos, cromos brillantes y skins grises de CS2) y busca solo las ofertas de compra de cada objeto. Mientras busca ya podés vender lo que tiene precio.
+
+| Columna | Qué muestra |
+|---|---|
+| OFERTA | Lo que paga el comprador |
+| RECIBÍS | Lo que te queda después de las comisiones de Steam |
+| GEMAS | Gemas que dan los cromos que no se pueden vender |
+| ESTADO | Si se vende al instante, si conviene pasarlo a gemas, o cómo salió la venta |
+
+- **Marcar vendibles** y **Vender marcados**: publica cada objeto al precio que ya ofrece un comprador, así se vende al instante. Después hay que confirmar las ventas en la app de Steam del celular (Confirmaciones → Confirmar todo).
+- **Marcar para gemas** y **Convertir en gemas**: convierte los cromos que no se pueden vender (no están en el Mercado o valen menos que el mínimo de tu moneda). No se puede deshacer. Con 1.000 gemas podés armar una Bolsa de gemas y venderla.
+- **Retirar publicaciones**: retira todas tus publicaciones activas del Mercado. Los objetos vuelven al inventario y se pueden publicar de nuevo.
+
+La ventana usa la moneda de la billetera de tu cuenta de Steam, con su mínimo y sus comisiones. En monedas sin centavos, como el peso uruguayo, Steam redondea las ofertas hacia arriba, así que el programa publica un paso por debajo para que la venta salga. Los objetos que valen menos que el mínimo de tu moneda no se pueden vender al instante.
 
 ### Idioma
 
@@ -97,6 +112,7 @@ El botón con el globo, arriba a la derecha, cambia entre español, inglés y po
 - Solo se puede "jugar" desde un lugar a la vez. Si abrís un juego en otra PC, el idle se pausa solo y vuelve cuando cerrás ese juego.
 - El botón **–** manda el programa a la bandeja, al lado del reloj, y el idle sigue. Para volver a abrirlo, hacé clic en el ícono. La **✕** cierra el programa del todo (antes pide confirmación) y corta el idle.
 - Los cromos se leen de la página de insignias de Steam, porque no hay una API para eso. Si Steam cambia esa página, esa parte puede dejar de funcionar.
+- La venta usa las consultas internas de la página del Mercado de Steam, que tampoco tiene API pública. Si Steam la cambia, la venta puede dejar de funcionar hasta que se actualice el programa. Si Steam frena las consultas por un rato, la ventana espera sola y sigue.
 
 ## Seguridad y datos
 
@@ -108,7 +124,7 @@ El botón con el globo, arriba a la derecha, cambia entre español, inglés y po
 
 ## Versión beta
 
-Esta es la versión 0.1.0, la primera. Todavía no se probó a fondo con cuentas reales, así que puede tener errores. Si lo probás y encontrás un problema, contalo en [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
+Esta es la versión 0.2.0. Agrega la venta de cromos y skins grises, la conversión a gemas y el nuevo modo cromos con todos los juegos a la vez. Todavía no se probó a fondo con muchas cuentas, así que puede tener errores. Si lo probás y encontrás un problema, contalo en [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
 
 ## Aviso legal
 
@@ -128,7 +144,7 @@ El ejecutable queda en la carpeta `dist`.
 
 | Carpeta | Contenido |
 |---|---|
-| `src/SteamIdle.Core` | Motor sin interfaz: conexión con Steam, login, idle, cromos y privacidad. Está pensado para correr más adelante sin ventana, en un servidor. |
+| `src/SteamIdle.Core` | Motor sin interfaz: conexión con Steam, login, idle, cromos, privacidad y Mercado (precios, venta y gemas). Está pensado para correr más adelante sin ventana, en un servidor. |
 | `src/SteamIdle.App` | Interfaz gráfica en WPF. Usa el motor de `SteamIdle.Core`. |
 
 Dependencias principales: [SteamKit2](https://github.com/SteamRE/SteamKit) (conexión con Steam) y [QRCoder](https://github.com/codebude/QRCoder) (generación del código QR).

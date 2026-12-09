@@ -87,6 +87,10 @@ public enum SteamIdleError
     ConnectionLost,
     PrivacyReadFailed,
     PrivacyChangeRejected,
+    /// <summary>No se pudo leer la billetera o el precio en la pagina del mercado.</summary>
+    MarketReadFailed,
+    /// <summary>Steam esta limitando las consultas al mercado.</summary>
+    MarketRateLimited,
 }
 
 /// <summary>Error del motor con un codigo; la interfaz muestra el texto en el idioma elegido.</summary>

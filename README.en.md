@@ -2,13 +2,13 @@
 
 [Español](README.md) · **English** · [Português](README.pt-BR.md)
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Status](https://img.shields.io/badge/status-beta-orange)](#beta-version)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-A Windows program that plays your Steam games without opening them (idling), to add playtime and get trading card drops. It can also hide or show what you're playing on your profile.
+A Windows program that plays your Steam games without opening them (idling), to add playtime and get trading card drops. It also sells your cards instantly, turns the ones that can't be sold into gems, and hides or shows what you're playing on your profile.
 
 **[⬇ Download SteamIdleManager.exe](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe)** (Windows 10/11, 64-bit, no installation needed)
 
@@ -17,7 +17,9 @@ A Windows program that plays your Steam games without opening them (idling), to 
 ## What it does
 
 - Adds playtime to the games you choose, without installing or opening them.
-- Collects the trading cards you have left, one game at a time, which is how Steam drops them.
+- Collects the trading cards you have left, running every game with drops left at once.
+- Sells trading cards and gray CS2 skins at the best buy order, so the sale is instant.
+- Turns cards that can't be sold into gems.
 - Available in Spanish, English and Portuguese.
 - Hides or shows "Game details" and "Playtime" on your profile, without touching the rest of your privacy settings.
 - Connects straight to Steam as just another client. It doesn't use `steam_api.dll` and doesn't need the game installed.
@@ -74,11 +76,7 @@ Main buttons:
 - **Select all** and **Clear selection**.
 - **Start**: starts the selected games.
 - **Stop**: stops idling.
-- **Start card drops only**: handles only the games with card drops left, in two steps:
-  1. Games with less than 3 hours run together (up to 32) to build up playtime, because many accounts don't get cards from a game before that.
-  2. Games with 3 hours or more run one at a time, because Steam barely drops cards when several games run at once.
-
-  When a game runs out of cards, it moves on to the next one. When none are left, it stops on its own.
+- **Start card drops only**: runs every game with card drops left at once (up to 32, the ones with the most cards first). When a game runs out of cards, the next one takes its place. When none are left, it stops on its own.
 - **Refresh**: reloads games, playtime and cards.
 
 Cards update on their own every 10 minutes, and also when Steam reports something new in your inventory, so a dropped card shows up within seconds.
@@ -86,6 +84,23 @@ Cards update on their own every 10 minutes, and also when Steam reports somethin
 The search box filters by name or AppID.
 
 The status bar shows the connection to Steam, what idling is doing, and how many card drops are left.
+
+### Selling cards and gray skins
+
+The **$ Sell** button in the top bar opens the sell window. It reads your inventory (cards, foil cards and gray CS2 skins) and looks up the buy orders for each item on its own. You can sell whatever already has a price while it keeps looking.
+
+| Column | What it shows |
+|---|---|
+| OFFER | What the buyer pays |
+| YOU GET | What you keep after Steam's fees |
+| GEMS | Gems you get for cards that can't be sold |
+| STATUS | Whether it sells instantly, whether it's better as gems, or how the sale went |
+
+- **Select sellable** and **Sell selected**: lists each item at the price a buyer is already offering, so it sells instantly. You then confirm the sales in the Steam mobile app (Confirmations → Confirm all).
+- **Select for gems** and **Turn into gems**: converts cards that can't be sold (not on the market or worth less than your currency's minimum). This can't be undone. With 1,000 gems you can pack a Sack of Gems and sell it.
+- **Remove listings**: removes all your active market listings. The items go back to your inventory and can be listed again.
+
+The window uses your Steam wallet's currency, with its minimum and fees. In currencies without cents, such as the Uruguayan peso, Steam rounds buy orders up, so the program lists one step lower so the sale goes through. Items worth less than your currency's minimum can't be sold instantly.
 
 ### Language
 
@@ -97,6 +112,7 @@ The globe button at the top right switches between Spanish, English and Portugue
 - You can only "play" from one place at a time. If you open a game on another PC, idling pauses on its own and resumes when you close that game.
 - The **–** button sends the program to the system tray, next to the clock, and idling keeps going. Click the icon to open it again. The **✕** closes the program completely (it asks first) and stops idling.
 - Card drops are read from Steam's badges page, because there's no API for it. If Steam changes that page, this part may stop working.
+- Selling uses the internal requests of Steam's Market page, which has no public API either. If Steam changes it, selling may stop working until the program is updated. If Steam throttles requests for a while, the window waits and continues on its own.
 
 ## Security and data
 
@@ -108,7 +124,7 @@ The globe button at the top right switches between Spanish, English and Portugue
 
 ## Beta version
 
-This is version 0.1.0, the first one. It hasn't been tested thoroughly with real accounts yet, so it may have bugs. If you try it and find a problem, report it in [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
+This is version 0.2.0. It adds selling cards and gray skins, turning cards into gems, and the new card mode that runs every game at once. It hasn't been tested thoroughly with many accounts yet, so it may have bugs. If you try it and find a problem, report it in [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
 
 ## Disclaimer
 
@@ -128,7 +144,7 @@ The executable ends up in the `dist` folder.
 
 | Folder | Contents |
 |---|---|
-| `src/SteamIdle.Core` | Engine with no UI: Steam connection, sign-in, idling, cards and privacy. Designed to run later without a window, on a server. |
+| `src/SteamIdle.Core` | Engine with no UI: Steam connection, sign-in, idling, cards, privacy and Market (prices, selling and gems). Designed to run later without a window, on a server. |
 | `src/SteamIdle.App` | WPF graphical interface. Uses the engine from `SteamIdle.Core`. |
 
 Main dependencies: [SteamKit2](https://github.com/SteamRE/SteamKit) (Steam connection) and [QRCoder](https://github.com/codebude/QRCoder) (QR code generation).

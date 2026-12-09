@@ -12,7 +12,7 @@
     <RootNamespace>SteamIdle.App</RootNamespace>
     <AssemblyName>SteamIdleManager</AssemblyName>
     <Product>Steam Idle Manager</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

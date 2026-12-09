@@ -2,13 +2,13 @@
 
 [Español](README.md) · [English](README.en.md) · **Português**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.2.0-blue)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078D6)](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![Estado](https://img.shields.io/badge/estado-beta-orange)](#versão-beta)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
-Programa para Windows que joga seus jogos da Steam sem abri-los (idle), para somar horas e ganhar cartas colecionáveis. Também oculta ou mostra o que você está jogando no seu perfil.
+Programa para Windows que joga seus jogos da Steam sem abri-los (idle), para somar horas e ganhar cartas colecionáveis. Também vende suas cartas na hora, transforma em gemas as que não podem ser vendidas e oculta ou mostra o que você está jogando no seu perfil.
 
 **[⬇ Baixar SteamIdleManager.exe](https://github.com/GRobkin/Steam-Iddle-Manager/releases/latest/download/SteamIdleManager.exe)** (Windows 10/11, 64 bits, não precisa instalar)
 
@@ -17,7 +17,9 @@ Programa para Windows que joga seus jogos da Steam sem abri-los (idle), para som
 ## O que faz
 
 - Soma horas nos jogos que você escolher, sem instalar nem abrir os jogos.
-- Pega as cartas que ainda faltam cair, um jogo por vez, que é como a Steam as entrega.
+- Pega as cartas que ainda faltam cair, rodando ao mesmo tempo todos os jogos com cartas.
+- Vende cartas e skins cinzas do CS2 pela melhor oferta de compra, para que a venda seja na hora.
+- Transforma em gemas as cartas que não podem ser vendidas.
 - Em espanhol, inglês e português.
 - Oculta ou mostra "Detalhes de jogos" e "Tempo de jogo" do seu perfil, sem mexer no resto da privacidade.
 - Conecta direto à Steam como mais um cliente. Não usa `steam_api.dll` nem precisa do jogo instalado.
@@ -74,11 +76,7 @@ Botões principais:
 - **Marcar todos** e **Desmarcar todos**.
 - **Iniciar**: inicia os jogos marcados.
 - **Parar**: para o idle.
-- **Iniciar só com cartas**: cuida só dos jogos com cartas para cair, em duas etapas:
-  1. Os jogos com menos de 3 horas rodam juntos (até 32) para somar horas, porque muitas contas não recebem cartas de um jogo antes disso.
-  2. Os que já têm 3 horas ou mais rodam um por vez, porque com vários jogos ao mesmo tempo a Steam quase não solta cartas.
-
-  Quando um jogo termina suas cartas, passa para o próximo. Quando não sobra nenhum, para sozinho.
+- **Iniciar só com cartas**: roda juntos todos os jogos com cartas para cair (até 32, primeiro os que têm mais cartas). Quando um jogo termina suas cartas, o próximo entra no lugar. Quando não sobra nenhum, para sozinho.
 - **Atualizar**: lê de novo jogos, horas e cartas.
 
 As cartas se atualizam sozinhas a cada 10 minutos e também quando a Steam avisa que chegou algo novo no inventário, então uma carta que cai aparece descontada em poucos segundos.
@@ -86,6 +84,23 @@ As cartas se atualizam sozinhas a cada 10 minutos e também quando a Steam avisa
 A busca filtra por nome ou por AppID.
 
 A barra de status mostra a conexão com a Steam, o que o idle está fazendo e quantas cartas faltam cair.
+
+### Vender cartas e skins cinzas
+
+O botão **$ Vender**, na barra de cima, abre a janela de venda. Ela lê seu inventário (cartas, cartas brilhantes e skins cinzas do CS2) e busca sozinha as ofertas de compra de cada item. Enquanto busca, você já pode vender o que tem preço.
+
+| Coluna | O que mostra |
+|---|---|
+| OFERTA | O que o comprador paga |
+| VOCÊ RECEBE | O que fica com você depois das taxas da Steam |
+| GEMAS | Gemas que as cartas que não podem ser vendidas dão |
+| ESTADO | Se vende na hora, se é melhor virar gemas, ou como foi a venda |
+
+- **Marcar vendáveis** e **Vender marcados**: anuncia cada item pelo preço que um comprador já oferece, então vende na hora. Depois é preciso confirmar as vendas no app da Steam no celular (Confirmações → Confirmar tudo).
+- **Marcar para gemas** e **Transformar em gemas**: transforma as cartas que não podem ser vendidas (não estão no Mercado ou valem menos que o mínimo da sua moeda). Não dá para desfazer. Com 1.000 gemas você monta um Saco de gemas e pode vendê-lo.
+- **Retirar anúncios**: retira todos os seus anúncios ativos do Mercado. Os itens voltam ao inventário e podem ser anunciados de novo.
+
+A janela usa a moeda da carteira da sua conta Steam, com o mínimo e as taxas dela. Em moedas sem centavos, como o peso uruguaio, a Steam arredonda as ofertas para cima, então o programa anuncia um passo abaixo para a venda sair. Os itens que valem menos que o mínimo da sua moeda não vendem na hora.
 
 ### Idioma
 
@@ -97,6 +112,7 @@ O botão com o globo, no canto superior direito, troca entre espanhol, inglês e
 - Só dá para "jogar" de um lugar por vez. Se você abrir um jogo em outro PC, o idle pausa sozinho e volta quando você fechar esse jogo.
 - O botão **–** manda o programa para a bandeja, ao lado do relógio, e o idle continua. Para abrir de novo, clique no ícone. O **✕** fecha o programa de vez (antes pede confirmação) e para o idle.
 - As cartas são lidas da página de insígnias da Steam, porque não há uma API para isso. Se a Steam mudar essa página, essa parte pode parar de funcionar.
+- A venda usa as consultas internas da página do Mercado da Steam, que também não tem API pública. Se a Steam mudar, a venda pode parar de funcionar até o programa ser atualizado. Se a Steam frear as consultas por um tempo, a janela espera sozinha e continua.
 
 ## Segurança e dados
 
@@ -108,7 +124,7 @@ O botão com o globo, no canto superior direito, troca entre espanhol, inglês e
 
 ## Versão beta
 
-Esta é a versão 0.1.0, a primeira. Ainda não foi testada a fundo com contas reais, então pode ter erros. Se você testar e encontrar um problema, conte em [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
+Esta é a versão 0.2.0. Ela adiciona a venda de cartas e skins cinzas, a transformação em gemas e o novo modo de cartas com todos os jogos ao mesmo tempo. Ainda não foi testada a fundo com muitas contas, então pode ter erros. Se você testar e encontrar um problema, conte em [Issues](https://github.com/GRobkin/Steam-Iddle-Manager/issues).
 
 ## Aviso legal
 
@@ -128,7 +144,7 @@ O executável fica na pasta `dist`.
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/SteamIdle.Core` | Motor sem interface: conexão com a Steam, login, idle, cartas e privacidade. Pensado para rodar mais adiante sem janela, em um servidor. |
+| `src/SteamIdle.Core` | Motor sem interface: conexão com a Steam, login, idle, cartas, privacidade e Mercado (preços, venda e gemas). Pensado para rodar mais adiante sem janela, em um servidor. |
 | `src/SteamIdle.App` | Interface gráfica em WPF. Usa o motor de `SteamIdle.Core`. |
 
 Dependências principais: [SteamKit2](https://github.com/SteamRE/SteamKit) (conexão com a Steam) e [QRCoder](https://github.com/codebude/QRCoder) (geração do código QR).

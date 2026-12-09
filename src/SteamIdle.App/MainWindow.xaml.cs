@@ -163,6 +163,8 @@ public partial class MainWindow : Window
         LoginView.Visibility = Visibility.Visible;
         AccountChip.Visibility = Visibility.Collapsed;
         LogoutButton.Visibility = Visibility.Collapsed;
+        SellButton.Visibility = Visibility.Collapsed;
+        sellWindow?.Close();
         HideGuard();
         PassBox.Clear();
         ClearText(LoginError);
@@ -189,6 +191,7 @@ public partial class MainWindow : Window
         MainView.Visibility = Visibility.Visible;
         AccountChip.Visibility = Visibility.Visible;
         LogoutButton.Visibility = Visibility.Visible;
+        SellButton.Visibility = Visibility.Visible;
 
         ResizeMode = ResizeMode.CanResize;
         MinWidth = 760;
@@ -397,6 +400,21 @@ public partial class MainWindow : Window
         AvatarImage.Fill = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
         if (!image.IsDownloading)
             AvatarImage.Visibility = Visibility.Visible;
+    }
+
+    SellWindow? sellWindow;
+
+    /// <summary>Abre la ventana de venta (una sola a la vez).</summary>
+    void OnSellClick(object sender, RoutedEventArgs e)
+    {
+        if (sellWindow is not null)
+        {
+            sellWindow.Activate();
+            return;
+        }
+        sellWindow = new SellWindow(engine) { Owner = this };
+        sellWindow.Closed += (_, _) => sellWindow = null;
+        sellWindow.Show();
     }
 
     void OnLogoutClick(object sender, RoutedEventArgs e)
@@ -683,6 +701,7 @@ public partial class MainWindow : Window
                 var cards = rows.Sum(r => r.Cards);
                 var activity = engine.CardsPhase switch
                 {
+                    CardsPhase.Drops when running.Count > 1 => Loc.F("Status_CardsMany", running.Count),
                     CardsPhase.Drops => Loc.F("Status_CardsDrops",
                         running.Select(id => rowsById.GetValueOrDefault(id)?.Name).FirstOrDefault(n => n is not null) ?? "?"),
                     CardsPhase.Hours => Loc.F("Status_CardsHours", running.Count, SteamIdleEngine.HoursUntilCardDrops),
